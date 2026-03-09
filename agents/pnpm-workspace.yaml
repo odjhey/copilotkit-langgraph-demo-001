@@ -1,0 +1,2 @@
+patchedDependencies:
+  '@langchain/langgraph-api': patches/@langchain__langgraph-api.patch

@@ -1,0 +1,20 @@
+diff --git a/dist/server.mjs b/dist/server.mjs
+index eae809f677e5927c754e7ee2a1996bdc27006dee..68a64a16a9fccb5869447f296666687293e6f5d4 100644
+--- a/dist/server.mjs
++++ b/dist/server.mjs
+@@ -173,9 +173,10 @@ export async function startServer(options, storage) {
+     logger.info(`Starting ${options.nWorkers} workers`);
+     for (let i = 0; i < options.nWorkers; i++)
+         queue(ops);
+-    return new Promise((resolve) => {
+-        serve({ fetch: app.fetch, port: options.port, hostname: options.host }, (c) => {
+-            resolve({ host: `${c.address}:${c.port}`, cleanup });
+-        });
+-    });
++	  return app
++    // return new Promise((resolve) => {
++    //     serve({ fetch: app.fetch, port: options.port, hostname: options.host }, (c) => {
++    //         resolve({ host: `${c.address}:${c.port}`, cleanup });
++    //     });
++    // });
+ }
