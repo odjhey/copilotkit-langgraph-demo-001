@@ -6,6 +6,7 @@ import { CopilotSidebar } from '@copilotkit/react-ui'
 import { CopilotKit, useCopilotAction } from '@copilotkit/react-core'
 import "@copilotkit/react-ui/styles.css";
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from '@tanstack/react-router'
+import { Report001 } from './pages/some-report'
 
 
 const rootRoute = createRootRoute({
@@ -20,6 +21,7 @@ const indexRoute = createRoute({
     return (<Content></Content>)
   },
 })
+
 const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/about',
@@ -27,7 +29,18 @@ const aboutRoute = createRoute({
     return <div className="p-2">Hello from About!</div>
   },
 })
-const routeTree = rootRoute.addChildren([indexRoute, aboutRoute])
+
+const reportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/report001',
+	component: Report001,
+	validateSearch: (search: Record<string, unknown>) => ({
+		search: (search?.search as string) || ''
+	})
+})
+
+
+const routeTree = rootRoute.addChildren([indexRoute, aboutRoute, reportRoute])
 export const router = createRouter({ routeTree })
 declare module '@tanstack/react-router' {
   interface Register {
@@ -35,7 +48,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-function Layout({ children }) {
+function Layout({ children }: { children: React.ReactNode }) {
 	return <CopilotKit runtimeUrl='/api/copilotkit' agent='agent001'>
 		{children}
 	</CopilotKit>

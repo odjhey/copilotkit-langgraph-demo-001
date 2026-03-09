@@ -31,9 +31,13 @@ export const graph = new StateGraph(Annotation.Root({
 				tool_calls: [
 					{
 						id: "123",
-						args: {},
+						// args: {},
 						// name: "incrementCounter",
-						name: "goToAbout",
+						//name: "goToAbout",
+
+						name: "updateSearch",
+						args: {search: "zzz"},
+
 						type: "tool_call"
 					}
 				]
