@@ -49,7 +49,11 @@ declare module '@tanstack/react-router' {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-	return <CopilotKit runtimeUrl='/api/copilotkit' agent='agent001'>
+	return <CopilotKit 
+	enableInspector={true}
+	runtimeUrl='/api/copilotkit' agent='agent001'
+	threadId='105444c4-6dc9-4b8d-9396-75c6cd4976ea'
+	>
 		{children}
 	</CopilotKit>
 
