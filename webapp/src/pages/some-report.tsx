@@ -17,7 +17,7 @@ export const Report001 = () => {
       name: "updateSearch",
       description: "Update the search query for report001",
       parameters: z.object({
-        search: z.string().describe("The search query to filter the report data")
+        search: z.string().describe("The search query to filter the report001 data")
       }),
       handler: async ({ search }) => {
         setTmpSearch(search)

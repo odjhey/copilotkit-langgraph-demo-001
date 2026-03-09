@@ -1,7 +1,14 @@
-import {HumanMessage, AIMessage,} from "@langchain/core/messages"
+import "dotenv/config"
+
+import {HumanMessage, AIMessage, SystemMessage,} from "@langchain/core/messages"
 import {  StateGraph, } from "@langchain/langgraph";
-import {CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
+import {convertActionsToDynamicStructuredTools, CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
 import {Annotation} from "@langchain/langgraph"
+import { checkpointer } from "./checkpointer";
+
+import {ChatOpenAI} from "@langchain/openai"
+
+
 
 export const graph = new StateGraph(Annotation.Root({
 	...CopilotKitStateAnnotation.spec
@@ -9,44 +16,81 @@ export const graph = new StateGraph(Annotation.Root({
 	.addNode("step1", (state) => {
 		console.log("step1")
 		return {
-			messages: [new AIMessage("halaka")]
+			// messages: [new AIMessage("halaka")]
 		}
 	})
-	.addNode("step2", () => {
-		console.log("step2")
-		return {
-			messages: [new HumanMessage("hello the quick brown fox jupes over the lazy dog")]
-		}
+
+	.addNode("llm", async (state, config) => {
+     const model = new ChatOpenAI({
+			model: "gpt-5-nano"
+		 }).bindTools([
+			...convertActionsToDynamicStructuredTools( state.copilotkit.actions)
+		 ]
+		)
+
+		const system = new SystemMessage("You are a helpful assistant in helping the user accomplish tasks for the website.")
+		const response = await model.invoke([
+			system,
+			...state.messages], config)
+
+		 return {
+			messages: response
+		 }
 	})
-	.addNode("step3", (state) => {
-		console.log("step3")
 
-		const matchedToolCall123 = state.messages.find(m => m.tool_call_id === "123")
-		if (matchedToolCall123) {
-			return {}
-		}
+//	.addNode("step2", () => {
+//		console.log("step2")
+//		return {
+//			messages: [new HumanMessage("hello the quick brown fox jupes over the lazy dog")]
+//		}
+//	})
 
-		return {
-			messages: [new AIMessage({
-				tool_calls: [
-					{
-						id: "123",
-						// args: {},
-						// name: "incrementCounter",
-						//name: "goToAbout",
 
-						name: "updateSearch",
-						args: {search: "zzz"},
+//	.addNode("step3", (state) => {
+//		console.log("step3")
+//
+//		// const matchedToolCall123 = state.messages.find(m => m.tool_call_id === "123")
+//		// if (matchedToolCall123) {
+//		// 	return {}
+//		// }
+//
+//		return {
+//			messages: [new AIMessage({
+//				tool_calls: [
+//					{
+//						id: "123",
+//						args: {},
+//						name: "incrementCounter",
+//						//name: "goToAbout",
+//
+//						// name: "updateSearch",
+//						// args: {search: "zzz"},
+//
+//						type: "tool_call"
+//					}
+//				]
+//			})]
+//		}
+//	})
 
-						type: "tool_call"
-					}
-				]
-			})]
-		}
-	})
 	.addEdge("__start__", "step1")
-	.addEdge("step1", "step2")
-	.addEdge("step2", "step3")
-	.addEdge("step3", "__end__")
-	.compile()
+	.addEdge("step1", "llm")
+	//.addEdge("step2", "step3")
+	//.addEdge("step3", "__end__")
+	.addConditionalEdges("llm", ({messages, copilotkit}) => {
+
+		const lastMessage = messages[messages.length - 1] as AIMessage
+		if (lastMessage.tool_calls?.length) {
+			const actions = copilotkit.actions
+			const toolCallName = lastMessage.tool_calls[0].name
+			// Only route to the tool node if the tool call is not a CopilotKit action
+			if (!actions || actions.every(action => action.name !== toolCallName)) {
+				// TODO: tool call node
+				return "__end__"
+			}
+		}
+
+		return "__end__"
+	})
+	.compile({checkpointer})
 

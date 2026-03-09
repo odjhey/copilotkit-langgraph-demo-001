@@ -1,2 +1,4 @@
 node_modules
 .langgraph_api
+langgraph.db
+.env
