@@ -1,7 +1,7 @@
 import "dotenv/config"
 
 import {HumanMessage, AIMessage, SystemMessage,} from "@langchain/core/messages"
-import {  StateGraph, } from "@langchain/langgraph";
+import {  interrupt, StateGraph, } from "@langchain/langgraph";
 import {convertActionsToDynamicStructuredTools, CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
 import {Annotation} from "@langchain/langgraph"
 import { checkpointer } from "./checkpointer";
@@ -11,7 +11,8 @@ import {ChatOpenAI} from "@langchain/openai"
 
 
 export const graph = new StateGraph(Annotation.Root({
-	...CopilotKitStateAnnotation.spec
+	...CopilotKitStateAnnotation.spec,
+	name: Annotation<string>()
 }))
 	.addNode("step1", (state) => {
 		console.log("step1")
@@ -36,6 +37,11 @@ export const graph = new StateGraph(Annotation.Root({
 		 return {
 			messages: response
 		 }
+	})
+
+	.addNode("checkName", (state)=>{
+		const name = 	interrupt("what name?")
+		return {}
 	})
 
 //	.addNode("step2", () => {
@@ -74,7 +80,13 @@ export const graph = new StateGraph(Annotation.Root({
 //	})
 
 	.addEdge("__start__", "step1")
-	.addEdge("step1", "llm")
+	.addConditionalEdges("step1", (state) => {
+		if(state.name) {
+			return "llm"
+		}
+		return "checkName"
+	})
+	.addEdge("checkName", "llm")
 	//.addEdge("step2", "step3")
 	//.addEdge("step3", "__end__")
 	.addConditionalEdges("llm", ({messages, copilotkit}) => {

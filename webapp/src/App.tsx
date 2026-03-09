@@ -7,6 +7,7 @@ import { CopilotKit, useCopilotAction } from '@copilotkit/react-core'
 import "@copilotkit/react-ui/styles.css";
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from '@tanstack/react-router'
 import { Report001 } from './pages/some-report'
+import { useInterrupt } from '@copilotkit/react-core/v2'
 
 
 const rootRoute = createRootRoute({
@@ -52,7 +53,7 @@ function Layout({ children }: { children: React.ReactNode }) {
 	return <CopilotKit 
 	enableInspector={true}
 	runtimeUrl='/api/copilotkit' agent='agent001'
-	threadId='105444c4-6dc9-4b8d-9396-75c6cd4976ea'
+	threadId='105444c4-6dc9-4b8d-9394-75c6cd4976ea'
 	>
 		{children}
 	</CopilotKit>
@@ -62,6 +63,22 @@ function Layout({ children }: { children: React.ReactNode }) {
 function Content() {
 	const [count, setCount] = useState(0)
 	const navigate = useNavigate()
+
+	useInterrupt({
+		agentId: "agent001",
+		render: ({event, resolve}) => {
+			return <div>
+            <p>{event.value}</p>
+            <form onSubmit={(e) => {
+                e.preventDefault();
+                resolve((e.target as HTMLFormElement).response.value);
+            }}>
+                <input type="text" name="response" placeholder="Enter your response" />
+                <button type="submit">Submit</button>
+            </form>
+        </div>
+		}
+	})
 
 	useCopilotAction({
 		name: "incrementCounter",
