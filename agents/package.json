@@ -13,6 +13,8 @@
   "license": "ISC",
   "packageManager": "pnpm@10.27.0",
   "dependencies": {
+    "@arizeai/openinference-instrumentation-langchain": "^4.0.6",
+    "@arizeai/phoenix-otel": "^0.4.2",
     "@copilotkit/runtime": "^1.53.0",
     "@copilotkit/sdk-js": "^1.53.0",
     "@hono/node-server": "^1.19.11",
