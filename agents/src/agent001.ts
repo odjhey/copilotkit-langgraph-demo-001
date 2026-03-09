@@ -1,14 +1,37 @@
 import "dotenv/config"
 
-import {HumanMessage, AIMessage, SystemMessage,} from "@langchain/core/messages"
+import {HumanMessage, AIMessage, SystemMessage, ToolMessage,} from "@langchain/core/messages"
 import {  interrupt, StateGraph, } from "@langchain/langgraph";
 import {convertActionsToDynamicStructuredTools, CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
 import {Annotation} from "@langchain/langgraph"
 import { checkpointer } from "./checkpointer";
 
 import {ChatOpenAI} from "@langchain/openai"
+import { tool } from "@langchain/core/tools";
+import {z} from "zod/v4"
 
 
+const createDemoApi = tool(async ({textContent}) => {
+	await fetch("http://localhost:3001/api/demo", {
+		method: "POST",
+		headers: {"Content-Type": "application/json"},
+		body: JSON.stringify({
+			textContent
+		})
+	})
+	return "done"
+}, {
+	name: "createDemoEntry",
+	description: "create a demo entry for example texts",
+	schema: z.object({
+		textContent: z.string().describe("a free text field that contains anything")
+	})
+})
+
+const serverTools = [createDemoApi]
+const serverToolsByName = {
+	[createDemoApi.name]: createDemoApi
+}
 
 export const graph = new StateGraph(Annotation.Root({
 	...CopilotKitStateAnnotation.spec,
@@ -25,11 +48,12 @@ export const graph = new StateGraph(Annotation.Root({
      const model = new ChatOpenAI({
 			model: "gpt-5-nano"
 		 }).bindTools([
-			...convertActionsToDynamicStructuredTools( state.copilotkit.actions)
+			...convertActionsToDynamicStructuredTools( state.copilotkit.actions),
+			...serverTools
 		 ]
 		)
 
-		const system = new SystemMessage("You are a helpful assistant in helping the user accomplish tasks for the website.")
+		const system = new SystemMessage(`You are a helpful assistant in helping the user accomplish tasks for the website. You are serving Mr/Ms ${state.name}`)
 		const response = await model.invoke([
 			system,
 			...state.messages], config)
@@ -40,8 +64,32 @@ export const graph = new StateGraph(Annotation.Root({
 	})
 
 	.addNode("checkName", (state)=>{
-		const name = 	interrupt("what name?")
-		return {}
+		// Add a system message to track the interrupt in the message history
+		const systemMsg = new SystemMessage("Requesting user's name...");
+		const name = interrupt("what name?")
+		return {
+			name,
+			messages: [systemMsg]
+		}
+	})
+
+	.addNode("toolNode", async ({messages}) => {
+
+  	const lastMessage = messages.at(-1);
+
+		if (lastMessage == null || !AIMessage.isInstance(lastMessage)) {
+			return { messages: [] };
+		}
+
+		const result: ToolMessage[] = [];
+		for (const toolCall of lastMessage.tool_calls ?? []) {
+			// @ts-ignore
+			const tool = serverToolsByName[toolCall.name];
+			const observation = await tool.invoke(toolCall);
+			result.push(observation);
+		}
+
+		return { messages: result };
 	})
 
 //	.addNode("step2", () => {
@@ -97,12 +145,12 @@ export const graph = new StateGraph(Annotation.Root({
 			const toolCallName = lastMessage.tool_calls[0].name
 			// Only route to the tool node if the tool call is not a CopilotKit action
 			if (!actions || actions.every(action => action.name !== toolCallName)) {
-				// TODO: tool call node
-				return "__end__"
+				return "toolNode"
 			}
 		}
 
 		return "__end__"
 	})
+	.addEdge("toolNode", "llm")
 	.compile({checkpointer})
 
