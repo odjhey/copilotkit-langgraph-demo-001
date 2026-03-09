@@ -12,6 +12,7 @@
   "dependencies": {
     "@copilotkit/react-core": "^1.53.0",
     "@copilotkit/react-ui": "^1.53.0",
+    "@tanstack/react-router": "^1.166.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

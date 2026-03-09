@@ -5,7 +5,35 @@ import './App.css'
 import { CopilotSidebar } from '@copilotkit/react-ui'
 import { CopilotKit, useCopilotAction } from '@copilotkit/react-core'
 import "@copilotkit/react-ui/styles.css";
+import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from '@tanstack/react-router'
 
+
+const rootRoute = createRootRoute({
+	component: () => (<Layout><Outlet></Outlet>
+			<CopilotSidebar />
+	</Layout>)
+})
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: function Index() {
+    return (<Content></Content>)
+  },
+})
+const aboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/about',
+  component: function About() {
+    return <div className="p-2">Hello from About!</div>
+  },
+})
+const routeTree = rootRoute.addChildren([indexRoute, aboutRoute])
+export const router = createRouter({ routeTree })
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
 
 function Layout({ children }) {
 	return <CopilotKit runtimeUrl='/api/copilotkit' agent='agent001'>
@@ -14,17 +42,9 @@ function Layout({ children }) {
 
 }
 
-function App() {
-	return <>
-		<Layout>
-			<Content />
-			<CopilotSidebar />
-		</Layout>
-	</>
-}
-
 function Content() {
 	const [count, setCount] = useState(0)
+	const navigate = useNavigate()
 
 	useCopilotAction({
 		name: "incrementCounter",
@@ -32,6 +52,15 @@ function Content() {
 		parameters: [],
 		handler() {
 			setCount(p => p+1)
+		}
+	})
+
+	useCopilotAction({
+		name: "goToAbout",
+		description: "navigate to about page",
+		parameters: [],
+		handler() {
+         navigate({to: "/about"})
 		}
 	})
 
@@ -61,4 +90,3 @@ function Content() {
 	)
 }
 
-export default App

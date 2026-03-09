@@ -1,6 +1,5 @@
-import {HumanMessage, AIMessage, ToolCall, ToolMessage} from "@langchain/core/messages"
-import { MessagesValue, ReducedValue, StateGraph, StateSchema } from "@langchain/langgraph";
-import { z } from "zod"
+import {HumanMessage, AIMessage,} from "@langchain/core/messages"
+import {  StateGraph, } from "@langchain/langgraph";
 import {CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
 import {Annotation} from "@langchain/langgraph"
 
@@ -33,7 +32,8 @@ export const graph = new StateGraph(Annotation.Root({
 					{
 						id: "123",
 						args: {},
-						name: "incrementCounter",
+						// name: "incrementCounter",
+						name: "goToAbout",
 						type: "tool_call"
 					}
 				]
