@@ -3,7 +3,7 @@ import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
 import { CopilotSidebar } from '@copilotkit/react-ui'
-import { CopilotKit } from '@copilotkit/react-core'
+import { CopilotKit, useCopilotAction } from '@copilotkit/react-core'
 import "@copilotkit/react-ui/styles.css";
 
 
@@ -25,6 +25,15 @@ function App() {
 
 function Content() {
 	const [count, setCount] = useState(0)
+
+	useCopilotAction({
+		name: "incrementCounter",
+		description: "increment counter",
+		parameters: [],
+		handler() {
+			setCount(p => p+1)
+		}
+	})
 
 	return (
 		<>

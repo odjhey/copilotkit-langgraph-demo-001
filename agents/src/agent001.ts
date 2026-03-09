@@ -1,5 +1,5 @@
-import {HumanMessage, AIMessage} from "@langchain/core/messages"
-import { ReducedValue, StateGraph, StateSchema } from "@langchain/langgraph";
+import {HumanMessage, AIMessage, ToolCall, ToolMessage} from "@langchain/core/messages"
+import { MessagesValue, ReducedValue, StateGraph, StateSchema } from "@langchain/langgraph";
 import { z } from "zod"
 import {CopilotKitStateAnnotation} from "@copilotkit/sdk-js/langgraph"
 import {Annotation} from "@langchain/langgraph"
@@ -7,7 +7,7 @@ import {Annotation} from "@langchain/langgraph"
 export const graph = new StateGraph(Annotation.Root({
 	...CopilotKitStateAnnotation.spec
 }))
-	.addNode("step1", () => {
+	.addNode("step1", (state) => {
 		console.log("step1")
 		return {
 			messages: [new AIMessage("halaka")]
@@ -19,9 +19,26 @@ export const graph = new StateGraph(Annotation.Root({
 			messages: [new HumanMessage("hello the quick brown fox jupes over the lazy dog")]
 		}
 	})
-	.addNode("step3", () => {
+	.addNode("step3", (state) => {
 		console.log("step3")
-		return {}
+
+		const matchedToolCall123 = state.messages.find(m => m.tool_call_id === "123")
+		if (matchedToolCall123) {
+			return {}
+		}
+
+		return {
+			messages: [new AIMessage({
+				tool_calls: [
+					{
+						id: "123",
+						args: {},
+						name: "incrementCounter",
+						type: "tool_call"
+					}
+				]
+			})]
+		}
 	})
 	.addEdge("__start__", "step1")
 	.addEdge("step1", "step2")
